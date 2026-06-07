@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#ff7eb3" />
+<title>A Question For You 🥺</title>
+<style>
+  :root {
+    --pink: #ff7eb3;
+    --pink-deep: #ff5e9c;
+    --green: #36d399;
+    --green-deep: #1fae7c;
+    --ink: #4a2c40;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(160deg, #ffe5f1 0%, #fff0f6 40%, #ffe9f4 100%);
+    color: var(--ink);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  /* Floating background hearts */
+  .bg-heart {
+    position: fixed;
+    bottom: -40px;
+    font-size: 24px;
+    opacity: 0.5;
+    animation: floatUp linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+  @keyframes floatUp {
+    to { transform: translateY(-110vh) rotate(40deg); opacity: 0; }
+  }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    z-index: 1;
+  }
+  .screen.active { display: flex; }
+
+  h1 {
+    font-size: clamp(28px, 8vw, 52px);
+    margin: 0 0 8px;
+    line-height: 1.15;
+    font-weight: 800;
+  }
+  .sub {
+    font-size: clamp(15px, 4vw, 20px);
+    opacity: 0.75;
+    margin: 0 0 36px;
+    min-height: 1.4em;
+  }
+
+  /* ---- Screen 1: the ask ---- */
+  #ask {
+    /* allow the No button to be positioned absolutely within this layer */
+  }
+  .ask-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none; /* so taps fall through to buttons only */
+  }
+  .ask-content > * { pointer-events: auto; }
+
+  .btn {
+    border: none;
+    border-radius: 999px;
+    font-weight: 800;
+    color: #fff;
+    cursor: pointer;
+    padding: 18px 40px;
+    font-size: 20px;
+    box-shadow: 0 8px 22px rgba(255, 94, 156, 0.35);
+    transition: transform 0.12s ease, box-shadow 0.2s ease, font-size 0.2s ease, padding 0.2s ease;
+    will-change: transform;
+  }
+  .btn:active { transform: scale(0.96); }
+
+  #yesBtn {
+    background: linear-gradient(135deg, var(--green) 0%, var(--green-deep) 100%);
+    box-shadow: 0 8px 22px rgba(31, 174, 124, 0.4);
+    z-index: 3;
+  }
+
+  #noBtn {
+    background: linear-gradient(135deg, #c9c2cc 0%, #a99fae 100%);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+    position: relative; /* starts in flow beside Yes; switches to fixed on first dodge */
+    z-index: 4;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    justify-content: center;
+    min-height: 80px;
+    position: relative;
+  }
+
+  /* ---- Screen 2: pick date ---- */
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
+    margin: 0 auto 18px;
+    width: min(340px, 88vw);
+  }
+  .field label {
+    font-weight: 700;
+    font-size: 15px;
+    opacity: 0.8;
+    padding-left: 4px;
+  }
+  .field input {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 2px solid #ffc2dd;
+    background: #fff;
+    border-radius: 16px;
+    padding: 16px 18px;
+    font-size: 18px;
+    color: var(--ink);
+    width: 100%;
+    font-family: inherit;
+  }
+  .field input:focus {
+    outline: none;
+    border-color: var(--pink-deep);
+  }
+
+  .err {
+    color: var(--pink-deep);
+    font-size: 14px;
+    font-weight: 700;
+    min-height: 1.2em;
+    margin: -6px 0 14px;
+  }
+
+  /* ---- Screen 3: confirmation ---- */
+  #confirmText { margin-top: 4px; }
+  .sending {
+    font-size: 13px;
+    opacity: 0.55;
+    margin-top: 22px;
+    min-height: 1.2em;
+  }
+
+  /* Confetti */
+  .confetti {
+    position: fixed;
+    top: -20px;
+    width: 10px;
+    height: 16px;
+    opacity: 0.9;
+    z-index: 5;
+    animation: confettiFall linear forwards;
+    pointer-events: none;
+  }
+  @keyframes confettiFall {
+    to { transform: translateY(110vh) rotate(720deg); opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ SCREEN 1: THE ASK ============ -->
+<section id="ask" class="screen active">
+  <div class="ask-content">
+    <h1>Will you go on a date with me? 🥺</h1>
+    <p class="sub" id="taunt">&nbsp;</p>
+    <div class="btn-row" id="btnRow">
+      <button class="btn" id="yesBtn">Yes 💖</button>
+      <button class="btn" id="noBtn">No</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCREEN 2: PICK THE DATE ============ -->
+<section id="pick" class="screen">
+  <h1>Yay! 🎉</h1>
+  <p class="sub">When are you free?</p>
+  <div class="field">
+    <label for="dateInput">Pick a day</label>
+    <input type="date" id="dateInput" />
+  </div>
+  <div class="field">
+    <label for="timeInput">Pick a time</label>
+    <input type="time" id="timeInput" />
+  </div>
+  <p class="err" id="pickErr">&nbsp;</p>
+  <button class="btn" id="confirmBtn" style="background:linear-gradient(135deg,var(--pink) 0%,var(--pink-deep) 100%);">Confirm 💌</button>
+</section>
+
+<!-- ============ SCREEN 3: CONFIRMATION ============ -->
+<section id="done" class="screen">
+  <h1>It's a date! 💕</h1>
+  <p class="sub" id="confirmText">&nbsp;</p>
+  <p class="sending" id="sendStatus">&nbsp;</p>
+</section>
+
+<script>
+(function () {
+  "use strict";
+
+  // ====== CONFIG ======
+  var FORMSPREE_ENDPOINT = "https://formspree.io/f/xdavejvy";
+
+  // ====== ELEMENTS ======
+  var askScreen  = document.getElementById("ask");
+  var pickScreen = document.getElementById("pick");
+  var doneScreen = document.getElementById("done");
+
+  var yesBtn   = document.getElementById("yesBtn");
+  var noBtn    = document.getElementById("noBtn");
+  var taunt    = document.getElementById("taunt");
+  var btnRow   = document.getElementById("btnRow");
+
+  var dateInput   = document.getElementById("dateInput");
+  var timeInput   = document.getElementById("timeInput");
+  var confirmBtn  = document.getElementById("confirmBtn");
+  var pickErr     = document.getElementById("pickErr");
+
+  var confirmText = document.getElementById("confirmText");
+  var sendStatus  = document.getElementById("sendStatus");
+
+  // ====== BACKGROUND HEARTS ======
+  (function spawnHearts() {
+    var emojis = ["💕", "💖", "💗", "💓", "🩷", "✨"];
+    for (var i = 0; i < 14; i++) {
+      var h = document.createElement("div");
+      h.className = "bg-heart";
+      h.textContent = emojis[i % emojis.length];
+      h.style.left = Math.random() * 100 + "vw";
+      h.style.fontSize = (16 + Math.random() * 26) + "px";
+      h.style.animationDuration = (7 + Math.random() * 9) + "s";
+      h.style.animationDelay = (Math.random() * 8) + "s";
+      document.body.appendChild(h);
+    }
+  })();
+
+  // ====== SCREEN SWITCHING ======
+  function show(screen) {
+    [askScreen, pickScreen, doneScreen].forEach(function (s) {
+      s.classList.remove("active");
+    });
+    screen.classList.add("active");
+  }
+
+  // ====== THE "NO" BUTTON: dodge + shrink ======
+  var taunts = [
+    "Nice try 😏",
+    "Too slow! 🏃",
+    "Nope, try again 😜",
+    "Catch me if you can!",
+    "Not happening 💅",
+    "Are you sure? 👀",
+    "Really? 🥺",
+    "Wrong button 😘",
+    "Hehe missed 😆",
+    "Just say yes 💖"
+  ];
+  var tauntIndex = 0;
+  var dodgeCount = 0;
+  var noScale = 1;   // shrink factor for the No button (drives font-size/padding)
+  var yesScale = 1;  // grow factor for the Yes button
+  var noFloating = false; // becomes true after first dodge (switches to fixed positioning)
+
+  var BASE_FONT = 20;   // px, matches .btn font-size
+  var BASE_PAD_Y = 18;  // px, matches .btn padding
+  var BASE_PAD_X = 40;  // px
+
+  function vw() { return window.innerWidth; }
+  function vh() { return window.innerHeight; }
+
+  // Apply the current shrink factor by resizing the layout box itself
+  // (font-size + padding) rather than transform: scale(). This keeps
+  // getBoundingClientRect() equal to the real layout box, so bounds math
+  // is exact and the button can never sneak off-screen.
+  function applyNoSize() {
+    noBtn.style.fontSize = (BASE_FONT * noScale) + "px";
+    noBtn.style.padding =
+      (BASE_PAD_Y * noScale) + "px " + (BASE_PAD_X * noScale) + "px";
+  }
+
+  // Move the No button to a random in-bounds spot, shrink it, grow Yes.
+  function dodge() {
+    dodgeCount++;
+
+    // Shrink No down to a small floor; grow Yes up to a cap.
+    noScale = Math.max(0.32, noScale * 0.86);
+    yesScale = Math.min(1.9, yesScale + 0.1);
+
+    // On first dodge, switch to fixed positioning anchored to the viewport.
+    if (!noFloating) {
+      noFloating = true;
+      noBtn.style.position = "fixed";
+    }
+
+    // 1) Apply the new (smaller) size FIRST so the layout box reflows.
+    applyNoSize();
+
+    // 2) Measure the real, post-shrink box, then place it within bounds.
+    var rect = noBtn.getBoundingClientRect();
+    var bw = rect.width;
+    var bh = rect.height;
+
+    var margin = 12;
+    var maxX = Math.max(margin, vw() - bw - margin);
+    var maxY = Math.max(margin, vh() - bh - margin);
+
+    var x = margin + Math.random() * (maxX - margin);
+    var y = margin + Math.random() * (maxY - margin);
+
+    noBtn.style.left = x + "px";
+    noBtn.style.top = y + "px";
+
+    // Yes grows via transform (it stays in flow / centered, so no bounds risk).
+    yesBtn.style.transform = "scale(" + yesScale + ")";
+
+    taunt.textContent = taunts[tauntIndex % taunts.length];
+    tauntIndex++;
+  }
+
+  // Desktop: dodge when the cursor gets near (mouseover / mousemove proximity).
+  // Mobile: dodge on touchstart / pointerdown (fires before the tap completes).
+  noBtn.addEventListener("mouseover", dodge);
+  noBtn.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    dodge();
+  });
+  noBtn.addEventListener("touchstart", function (e) {
+    e.preventDefault();
+    dodge();
+  }, { passive: false });
+  // Belt-and-suspenders: if a click ever lands, just dodge instead of doing anything.
+  noBtn.addEventListener("click", function (e) {
+    e.preventDefault();
+    dodge();
+  });
+
+  // Desktop proximity: as the mouse approaches anywhere near the No button, run.
+  document.addEventListener("mousemove", function (e) {
+    if (!askScreen.classList.contains("active")) return;
+    var rect = noBtn.getBoundingClientRect();
+    var cx = rect.left + rect.width / 2;
+    var cy = rect.top + rect.height / 2;
+    var dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+    if (dist < 90) dodge();
+  });
+
+  // Keep No on-screen if the window resizes / orientation changes.
+  window.addEventListener("resize", function () {
+    if (!noFloating) return;
+    var rect = noBtn.getBoundingClientRect();
+    var margin = 12;
+    var maxX = Math.max(margin, vw() - rect.width - margin);
+    var maxY = Math.max(margin, vh() - rect.height - margin);
+    var curX = parseFloat(noBtn.style.left) || 0;
+    var curY = parseFloat(noBtn.style.top) || 0;
+    noBtn.style.left = Math.min(Math.max(margin, curX), maxX) + "px";
+    noBtn.style.top = Math.min(Math.max(margin, curY), maxY) + "px";
+  });
+
+  // ====== YES ======
+  yesBtn.addEventListener("click", function () {
+    show(pickScreen);
+    // Default the date input to today for convenience and set min = today.
+    var today = new Date();
+    var yyyy = today.getFullYear();
+    var mm = String(today.getMonth() + 1).padStart(2, "0");
+    var dd = String(today.getDate()).padStart(2, "0");
+    var todayStr = yyyy + "-" + mm + "-" + dd;
+    dateInput.min = todayStr;
+    dateInput.value = todayStr;
+  });
+
+  // ====== CONFIRM (date + time) ======
+  function formatPretty(dateStr, timeStr) {
+    // dateStr: YYYY-MM-DD, timeStr: HH:MM (24h)
+    var parts = dateStr.split("-");
+    var d = new Date(parts[0], parts[1] - 1, parts[2]);
+    var dayName = d.toLocaleDateString(undefined, {
+      weekday: "long", month: "long", day: "numeric"
+    });
+
+    var t = timeStr.split(":");
+    var hr = parseInt(t[0], 10);
+    var min = t[1];
+    var ampm = hr >= 12 ? "PM" : "AM";
+    var hr12 = hr % 12;
+    if (hr12 === 0) hr12 = 12;
+    var prettyTime = hr12 + ":" + min + " " + ampm;
+
+    return { day: dayName, time: prettyTime };
+  }
+
+  confirmBtn.addEventListener("click", function () {
+    pickErr.innerHTML = "&nbsp;";
+    if (!dateInput.value) {
+      pickErr.textContent = "Pick a day first! 📅";
+      return;
+    }
+    if (!timeInput.value) {
+      pickErr.textContent = "Pick a time too! ⏰";
+      return;
+    }
+
+    var pretty = formatPretty(dateInput.value, timeInput.value);
+    confirmText.textContent = "See you " + pretty.day + " at " + pretty.time + " 🥰";
+
+    show(doneScreen);
+    launchConfetti();
+    sendEmail(dateInput.value, timeInput.value, pretty);
+  });
+
+  // ====== EMAIL via Formspree (AJAX, so the page doesn't navigate away) ======
+  function sendEmail(rawDate, rawTime, pretty) {
+    sendStatus.textContent = "Locking it in… 💌";
+
+    var payload = {
+      message: "🎉 They said YES to a date!",
+      date: rawDate,
+      time: rawTime,
+      pretty: pretty.day + " at " + pretty.time,
+      _subject: "💖 It's a date! " + pretty.day + " at " + pretty.time
+    };
+
+    fetch(FORMSPREE_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify(payload)
+    })
+      .then(function (res) {
+        if (res.ok) {
+          sendStatus.textContent = "All set — see you then! 💕";
+        } else {
+          // Don't ruin the moment; just soften the message.
+          sendStatus.textContent = "It's a date! 💕";
+        }
+      })
+      .catch(function () {
+        sendStatus.textContent = "It's a date! 💕";
+      });
+  }
+
+  // ====== CONFETTI ======
+  function launchConfetti() {
+    var colors = ["#ff7eb3", "#ff5e9c", "#36d399", "#ffd93d", "#6bcBef", "#c084fc"];
+    for (var i = 0; i < 80; i++) {
+      var c = document.createElement("div");
+      c.className = "confetti";
+      c.style.left = Math.random() * 100 + "vw";
+      c.style.background = colors[Math.floor(Math.random() * colors.length)];
+      c.style.animationDuration = (2 + Math.random() * 2.5) + "s";
+      c.style.animationDelay = (Math.random() * 0.6) + "s";
+      c.style.borderRadius = Math.random() > 0.5 ? "50%" : "2px";
+      document.body.appendChild(c);
+      // Clean up after it falls.
+      (function (el) {
+        setTimeout(function () { el.remove(); }, 6000);
+      })(c);
+    }
+  }
+})();
+</script>
+</body>
+</html>
